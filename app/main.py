@@ -12,9 +12,10 @@ import logging
 import os
 import re
 import time
-import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urljoin
+
+from app.fights import _norm_name, load_fights, results_loop
 
 URL = "https://en.wikipedia.org/wiki/List_of_current_world_boxing_champions"
 HEADERS = {
@@ -232,15 +233,6 @@ def _iso_code_for_country(country_qid: str) -> str | None:
     code = code.lower() if isinstance(code, str) else None
     _country_iso_cache[country_qid] = code
     return code
-
-
-def _norm_name(s: str) -> str:
-    """Lowercase, strip accents, collapse to alphanumerics — for fuzzy name matching."""
-    if not s:
-        return ""
-    decomposed = unicodedata.normalize("NFKD", s)
-    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return re.sub(r"[^a-z0-9]", "", stripped.lower())
 
 
 def _ring_page_matches_name(html: str, expected_name: str) -> bool:
@@ -592,7 +584,10 @@ async def root(request: Request):
     if not data:
         # Data not yet fetched
         raise HTTPException(status_code=503, detail="Champion data not ready. Try again shortly.")
-    return templates.TemplateResponse(request, "index.html", {"divisions": data})
+    return templates.TemplateResponse(request, "index.html", {
+        "divisions": data, "fights": await asyncio.to_thread(load_fights),
+        "automated_results": bool(os.getenv("BOXING_API_KEY")),
+    })
 
 @app.get("/champions")
 async def champions():
@@ -724,5 +719,7 @@ async def _startup_fetch_and_schedule():
         logging.exception("Initial champions fetch failed; cache remains empty")
 
     # start background refresh tasks
+    if api_key := os.getenv("BOXING_API_KEY"):
+        asyncio.create_task(results_loop(api_key))
     asyncio.create_task(_refresh_loop())
     asyncio.create_task(_enrich_nationalities_loop())

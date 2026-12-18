@@ -91,3 +91,5 @@ node_modules/
 # Ignore generated static or uploaded files
 uploads/
 
+
+app/fight-results.json*

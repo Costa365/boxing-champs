@@ -38,3 +38,34 @@ Flag images are served by [flagcdn.com](https://flagcdn.com). Every successful W
   }
   ```
 - NATIONALITY_REQUEST_DELAY: (optional) Seconds to wait between nationality lookups. Defaults to `1.5`.
+
+## World title fight ticker
+
+The ticker shows all selected fights within 30 days either side of today (UTC).
+It extends each list independently to at least five when more entries are available.
+Unconfirmed bouts stay under **Awaiting result** for the next two UTC dates.
+
+Maintain the schedule in [app/fights.json](app/fights.json). Add one entry per bout with
+the advertised date (YYYY-MM-DD), a matchup in the form `First Boxer vs. Second Boxer`,
+a title including all belts, and an HTTPS source. Remove cancellations and edit postponed dates.
+For manual results, add a `result` such as `KO 5` or `Draw`, update the matchup and link to a report.
+Manual results take priority.
+
+### Optional automatic results
+
+Get a [free BoxingAPI key](https://boxingapi.net/account) and set
+`BOXING_API_KEY=your_key_here` in the project root's ignored `.env` file.
+Recreate the service with `docker compose up -d --build` (add `-f docker-compose-prod.yml`
+after `compose` for production). Without Compose, export the variable before starting Uvicorn.
+
+With a key the server checks on startup and every three hours for unresolved scheduled bouts.
+It checks [today](https://boxingapi.net/documentation/results-today) and
+[yesterday](https://boxingapi.net/documentation/results-yesterday) in UTC when relevant.
+Only completed, undisputed matches with both names and a date within one day of the listing
+are saved to `app/fight-results.json`. The app keeps using cached results during outages.
+A provider delay, a name mismatch or a result beyond the first 150 professional bouts per day
+can require a manual update. No fights are added to the schedule automatically.
+
+A single continuously running worker makes at most 48 requests per day (eight checks,
+two endpoints, up to three pages each). Restarts, additional workers and other uses of the
+same key can exhaust the [free quota](https://boxingapi.net/pricing).

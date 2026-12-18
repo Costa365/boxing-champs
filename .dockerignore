@@ -8,3 +8,6 @@ venv/
 .idea/
 .vscode/
 *.sqlite3
+.env
+.env.*
+app/fight-results.json*

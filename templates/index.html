@@ -23,6 +23,37 @@
     </div>
   </header>
   <main>
+    {% if fights %}
+    <details class="ticker">
+      <summary>
+        <strong>World title fights</strong>
+        {% for label, bouts in fights.items() if label != "Awaiting result" or fights|length == 1 %}
+          {% set lead = bouts[0] %}
+          <span class="ticker-lead">
+            <b>{{ 'Latest' if lead.result else 'Pending' if label == 'Awaiting result' else 'Next' }}</b>
+            <time datetime="{{ lead.date }}">{{ lead.day.strftime('%b %d') }}</time>
+            <span>{{ lead.matchup }}</span>
+            {% if lead.result %}<em>{{ lead.result }}</em>{% endif %}
+          </span>
+        {% endfor %}
+      </summary>
+      <div class="fight-list">
+        {% for label, bouts in fights.items() %}
+        <section{% if label == "Awaiting result" %} class="pending"{% endif %}>
+          <h2>{{ label }}</h2>
+          {% for bout in bouts %}
+          <a href="{{ bout.source }}" target="_blank" rel="noopener">
+            <time datetime="{{ bout.date }}">{{ bout.day.strftime('%b %d') }}<small>{{ bout.day.year }}</small></time>
+            <span>{{ bout.matchup }} <small>{{ bout.title }}</small></span>
+            {% if bout.result %}<em>{{ bout.result }}</em>{% endif %}
+            <span aria-hidden="true">↗</span>
+          </a>
+          {% endfor %}
+        </section>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
     {% for division in divisions %}
     <section class="division">
       <h2>{{ division.name }} <small>{{ division.weight }}</small></h2>
@@ -71,7 +102,7 @@
     {% endfor %}
   </main>
   <footer>
-    <p>Data updated live from <a href="https://en.wikipedia.org/wiki/List_of_current_world_boxing_champions" target="_blank">Wikipedia</a>.</p>
+    <p>Champions from <a href="https://en.wikipedia.org/wiki/List_of_current_world_boxing_champions" target="_blank">Wikipedia</a>.{% if fights %} Selected fights link to their sources.{% if automated_results %} Results via <a href="https://boxingapi.net/">BoxingAPI</a> and manual reports.{% endif %}{% endif %}</p>
   </footer>
 </body>
 </html>
