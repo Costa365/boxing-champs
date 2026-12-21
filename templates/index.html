@@ -26,7 +26,7 @@
     {% if fights %}
     <details class="ticker">
       <summary>
-        <strong>World title fights</strong>
+        <strong>World Title Fights</strong>
         {% for label, bouts in fights.items() if label != "Awaiting result" or fights|length == 1 %}
           {% set lead = bouts[0] %}
           <span class="ticker-lead">
